@@ -33,6 +33,10 @@ describe("params parsing", () => {
     expect(parseParams(`["string",<{} bytes blob>]`)).toEqual([`"string"`, `<{} bytes blob>`]);
   });
 
+  test("blob inside an array", () => {
+    expect(parseParams(`[[<{} bytes blob>,1],2]`)).toEqual([`[<{} bytes blob>,1]`, `2`]);
+  });
+
   test("large arrays", () => {
     const ids = JSON.stringify(Array.from({ length: 50_000 }, (_, i) => `id-${i}`));
     expect(parseParams(`["one",${ids},${ids},2]`)).toEqual([`"one"`, ids, ids, `2`]);

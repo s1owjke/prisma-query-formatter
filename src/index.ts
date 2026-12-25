@@ -3,6 +3,8 @@ type FormatOptions = {
   paramTransformer?: (param: string) => string;
 };
 
+const BLOB_PLACEHOLDER = "<{} bytes blob>";
+
 export const escapeWhitespace = (param: string) => {
   return param.replace(/[\f\n\r\t\v]/g, (match) => {
     if (match === "\f") return "\\f";
@@ -30,7 +32,7 @@ export const parseParams = (params: string) => {
 
     if (inQuotes) {
       if (currentChar === "\\") {
-        i++; // skip the escaped character
+        i++;
       } else if (currentChar === '"') {
         inQuotes = false;
       }
@@ -42,8 +44,8 @@ export const parseParams = (params: string) => {
       continue;
     }
 
-    if (currentChar === "<" && input.substring(i, i + 15) === "<{} bytes blob>") {
-      i += 14; // the loop increment moves past the last character
+    if (currentChar === "<" && input.startsWith(BLOB_PLACEHOLDER, i)) {
+      i += BLOB_PLACEHOLDER.length - 1;
       continue;
     }
 
@@ -67,7 +69,6 @@ export const parseParams = (params: string) => {
     }
 
     if (currentChar === "," && !stack.length && !inXml) {
-      // slice instead of appending char by char, which takes a lot of memory for large params
       parsedParams.push(input.slice(paramStart, i));
       paramStart = i + 1;
     }
