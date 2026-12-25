@@ -21,6 +21,23 @@ describe("params parsing", () => {
     expect(parseParams(`["value with "nested" quotes"]`)).toEqual([`"value with "nested" quotes"`]);
   });
 
+  test("string with escaped quotes", () => {
+    expect(parseParams(JSON.stringify([`say "hi", ok`, 2]))).toEqual([`"say \\"hi\\", ok"`, `2`]);
+  });
+
+  test("string ending with an escaped backslash", () => {
+    expect(parseParams(JSON.stringify(["one\\", "two"]))).toEqual([`"one\\\\"`, `"two"`]);
+  });
+
+  test("trailing blob", () => {
+    expect(parseParams(`["string",<{} bytes blob>]`)).toEqual([`"string"`, `<{} bytes blob>`]);
+  });
+
+  test("large arrays", () => {
+    const ids = JSON.stringify(Array.from({ length: 50_000 }, (_, i) => `id-${i}`));
+    expect(parseParams(`["one",${ids},${ids},2]`)).toEqual([`"one"`, ids, ids, `2`]);
+  });
+
   test("mixed values", () => {
     expect(parseParams(`[1,<{} bytes blob>,"string"]`)).toEqual([`1`, `<{} bytes blob>`, `"string"`]);
   });

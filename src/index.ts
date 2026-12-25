@@ -21,23 +21,29 @@ export const parseParams = (params: string) => {
   if (!input) return parsedParams;
 
   const stack: string[] = [];
-  let currentBuffer = "";
+  let paramStart = 0;
   let inQuotes = false;
   let inXml = false;
 
   for (let i = 0; i < input.length; i++) {
-    let currentChar = input[i];
-
-    if (currentChar === '"' && input[i - 1] !== "\\") {
-      inQuotes = !inQuotes;
-    }
+    const currentChar = input[i];
 
     if (inQuotes) {
-      currentBuffer += currentChar;
+      if (currentChar === "\\") {
+        i++; // skip the escaped character
+      } else if (currentChar === '"') {
+        inQuotes = false;
+      }
       continue;
-    } else if (currentChar === "<" && input.substring(i, i + 15) === "<{} bytes blob>") {
-      parsedParams.push("<{} bytes blob>");
-      i += 15;
+    }
+
+    if (currentChar === '"') {
+      inQuotes = true;
+      continue;
+    }
+
+    if (currentChar === "<" && input.substring(i, i + 15) === "<{} bytes blob>") {
+      i += 14; // the loop increment moves past the last character
       continue;
     }
 
@@ -61,15 +67,14 @@ export const parseParams = (params: string) => {
     }
 
     if (currentChar === "," && !stack.length && !inXml) {
-      parsedParams.push(currentBuffer);
-      currentBuffer = "";
-    } else {
-      currentBuffer += currentChar;
+      // slice instead of appending char by char, which takes a lot of memory for large params
+      parsedParams.push(input.slice(paramStart, i));
+      paramStart = i + 1;
     }
   }
 
-  if (currentBuffer) {
-    parsedParams.push(currentBuffer);
+  if (paramStart < input.length) {
+    parsedParams.push(input.slice(paramStart));
   }
 
   return parsedParams;
