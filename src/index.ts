@@ -3,6 +3,8 @@ type FormatOptions = {
   paramTransformer?: (param: string) => string;
 };
 
+const BLOB_PLACEHOLDER = "<{} bytes blob>";
+
 export const escapeWhitespace = (param: string) => {
   return param.replace(/[\f\n\r\t\v]/g, (match) => {
     if (match === "\f") return "\\f";
@@ -15,29 +17,35 @@ export const escapeWhitespace = (param: string) => {
 };
 
 export const parseParams = (params: string) => {
-  const input = params.replace(/^\[([^]*)]$/, "$1");
+  const input = params.startsWith("[") && params.endsWith("]") ? params.slice(1, -1) : params;
   const parsedParams: string[] = [];
 
   if (!input) return parsedParams;
 
   const stack: string[] = [];
-  let currentBuffer = "";
+  let paramStart = 0;
   let inQuotes = false;
   let inXml = false;
 
   for (let i = 0; i < input.length; i++) {
-    let currentChar = input[i];
-
-    if (currentChar === '"' && input[i - 1] !== "\\") {
-      inQuotes = !inQuotes;
-    }
+    const currentChar = input[i];
 
     if (inQuotes) {
-      currentBuffer += currentChar;
+      if (currentChar === "\\") {
+        i++;
+      } else if (currentChar === '"') {
+        inQuotes = false;
+      }
       continue;
-    } else if (currentChar === "<" && input.substring(i, i + 15) === "<{} bytes blob>") {
-      parsedParams.push("<{} bytes blob>");
-      i += 15;
+    }
+
+    if (currentChar === '"') {
+      inQuotes = true;
+      continue;
+    }
+
+    if (currentChar === "<" && input.startsWith(BLOB_PLACEHOLDER, i)) {
+      i += BLOB_PLACEHOLDER.length - 1;
       continue;
     }
 
@@ -61,15 +69,13 @@ export const parseParams = (params: string) => {
     }
 
     if (currentChar === "," && !stack.length && !inXml) {
-      parsedParams.push(currentBuffer);
-      currentBuffer = "";
-    } else {
-      currentBuffer += currentChar;
+      parsedParams.push(input.slice(paramStart, i));
+      paramStart = i + 1;
     }
   }
 
-  if (currentBuffer) {
-    parsedParams.push(currentBuffer);
+  if (paramStart < input.length) {
+    parsedParams.push(input.slice(paramStart));
   }
 
   return parsedParams;
