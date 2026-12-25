@@ -17,7 +17,7 @@ export const escapeWhitespace = (param: string) => {
 };
 
 export const parseParams = (params: string) => {
-  const input = params.replace(/^\[([^]*)]$/, "$1");
+  const input = params.startsWith("[") && params.endsWith("]") ? params.slice(1, -1) : params;
   const parsedParams: string[] = [];
 
   if (!input) return parsedParams;
